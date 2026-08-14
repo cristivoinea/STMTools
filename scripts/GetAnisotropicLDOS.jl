@@ -31,7 +31,7 @@ settings = ArgParseSettings()
     "--gate-dist"
         help = "distance from sample to gate"
         arg_type = Float64
-        required = nothing 
+        default = nothing 
     "--nbr-gates"
         help = "number of gates in the setup. options: 0/1/2 (equally spaced)"
         arg_type = Int
