@@ -252,32 +252,18 @@ function ldos_anisotropic_kpm(
     end
 
     num_positions = length(thetas)
-    qnd = [GetNeQNDiag(nm)]
-    bs = Basis(Confs(nm, [ne], qnd))
-    bs_tunneling = Basis(Confs(nm, [ne + bias], qnd))
+    setup = _ldos_setup(ne, nm, bias, interaction_pspot, impurity_pot;
+        field=field, nbr_qp=nbr_qp, charge_qp=charge_qp)
+    bs = setup.bs
+    bs_tunneling = setup.bs_tunneling
+    fermion_op = setup.fermion_op
+    tms_hmt_notip = setup.tms_hmt_notip
+    mu = setup.mu
 
     wf_matrix = zeros(ComplexF64, nm, num_positions)
-    fermion_op = Vector{Operator}(undef, nm)
     for k in 1:nm
         wf_matrix[k, :] = computeYQQm.(nm, nm-k, thetas, phi)
-        fermion_op[k] = Operator(
-            bs,
-            bs_tunneling,
-            [Term(1, [(bias == 1) ? 1 : 0, nm-k+1])];
-            red_q=0,
-        )
     end
-
-    tms_impurity_isotropic = get_onebody_terms(nm, impurity_pot)
-    tms_linear_field = get_onebody_terms(
-        nm, field*linear_field_pot(nm); theta=pi/2, phi=0)
-    tms_hmt_isotropic = SimplifyTerms(
-        GetDenIntTerms(nm, 1, 0.5.*interaction_pspot) +
-        tms_impurity_isotropic)
-    mu = bias*chemical_potential(
-        ne, nm, tms_hmt_isotropic, interaction_pspot,
-        nbr_qp, charge_qp)
-    tms_hmt_notip = SimplifyTerms(tms_hmt_isotropic + tms_linear_field)
 
     final_background = BackgroundCorrection(
         ne + bias,
